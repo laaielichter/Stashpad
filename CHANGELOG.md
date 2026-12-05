@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.4
+
+- **`stashpad review -i` reviews proposals in the terminal:** it shows each waiting proposal in full, with its source and possible conflicts, and you accept, reject (with a reason), skip or quit. Ctrl+C or the end of the input stops cleanly and keeps the decisions already made. It needs a terminal, and cannot be combined with `--json`. Thanks to @Daiyuanranfeng! (#25, #173)
+- **The command reference covers review:** `review`, `accept`, `reject`, `forget` and `audit`, with examples from a temporary store. Thanks to @Daiyuanranfeng! (#49, #172)
+
 ## 0.6.3
 
 - **Import and export format errors name the refused value:** `import --format` and `export --format` now say `must be jsonl or text, not "yaml".` instead of leaving out what was typed, like the other option errors. Thanks to @Jacethejace! (#158, #165)
