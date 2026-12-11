@@ -1,8 +1,8 @@
 # Command reference
 
-This page covers finding and inspecting memories, reviewing proposals, and
-working with snapshots and store formats. Run `stashpad --help` for all commands
-or `stashpad help <command>` for its flags.
+This page covers saving and changing memories, finding and inspecting them,
+reviewing proposals, and working with snapshots and store formats. Run
+`stashpad --help` for all commands or `stashpad help <command>` for its flags.
 
 ## Try the examples
 
@@ -362,3 +362,176 @@ reported problems before running `stashpad migrate`. Applying a format upgrade
 creates a snapshot before changing the store.
 
 See also [snapshot](#snapshot) and [the update guide](UPDATING.md).
+
+## Save and change memories
+
+These commands write to the store. `save`, `decide` and `confirm` can be run
+by a person or an agent; `pin`, `unpin`, `anchor` and `unanchor` are for a
+person only. In the output below `<store>` stands for the temporary store of
+the [setup](#try-the-examples) above (the command prints its full path).
+
+### `save`
+
+Write a memory with its kind, where it came from and when it became true.
+`--supersedes` ends an earlier memory without deleting it. Newly saved
+memories are confirmed on the day they are saved. The setup above already
+created `backup-v1`, so this example uses a fresh id; saving an existing id
+again reports that the memory already exists.
+
+```sh
+stashpad save backup-v3 --kind decision --source-type user --source-ref demo --valid-from 2026-01-03 --text "Backups use nightly snapshots."
+```
+
+```text
+Saved backup-v3 to <store>/backup-v3.md
+```
+
+See also [decide](#decide) for a decision with its reason and rejected options,
+and [history](#history) to follow what superseded a memory.
+
+### `decide`
+
+Save a decision with the reason and the options that lost. This is a shorter
+form of `save --kind decision` that records the `why` and `rejected` fields.
+An agent may run it; a person accepts the result like any other new memory.
+
+```sh
+stashpad decide "Use SQLite" --why "CSV is hard to query" --rejected "CSV, JSON" --source-ref demo
+```
+
+```text
+Saved decision-use-sqlite to <store>/decision-use-sqlite.md
+```
+
+See also [save](#save) and [review](#review) to accept or reject the saved
+decision.
+
+### `pin`
+
+Pin a memory so every session sees it. This writes to the store and is for a
+person only; at most 12 memories can be pinned.
+
+The id must be a current memory: the setup's `backup-v1` was superseded by
+`backup-v2`, so this example pins `backup-v2`.
+
+```sh
+stashpad pin backup-v2
+```
+
+```text
+Pinned backup-v2 (1 pinned).
+```
+
+See also [pins](#pins), [unpin](#unpin) and [anchor](#anchor).
+
+### `unpin`
+
+Remove a memory from the pinned few. This writes to the store and is for a
+person only. The memory itself is left as it was.
+
+```sh
+stashpad unpin backup-v2
+```
+
+```text
+Unpinned backup-v2 (0 pinned).
+```
+
+See also [pin](#pin) and [pins](#pins).
+
+### `pins`
+
+List the memories every session sees, or say that none are pinned. This only
+reads the store and can be run by a person or an agent. The output below is the
+state right after the [pin](#pin) example and before [unpin](#unpin); run it at
+that point to see the pinned memory.
+
+```sh
+stashpad pins
+```
+
+```text
+backup-v2
+```
+
+With nothing pinned:
+
+```text
+Nothing pinned. Pin a rule with: stashpad pin <id>
+```
+
+See also [pin](#pin) and [unpin](#unpin).
+
+### `confirm`
+
+Say that a memory is still true. This updates `last_confirmed_at` and
+re-anchors its files; a person or an agent can run it. A memory saved today
+is already confirmed, so confirming it again reports that.
+
+```sh
+stashpad confirm backup-v2
+```
+
+```text
+backup-v2 was already confirmed today.
+```
+
+See also [anchor](#anchor) for the file links this refreshes and
+[audit](#audit) for the full history of changes to a memory.
+
+### `anchor`
+
+Link a memory to files or folders so recall, the brief and lint can say when
+they change. This writes to the store and is for a person only. Paths are
+relative to the project root.
+
+```sh
+stashpad anchor backup-v2 README.md
+```
+
+```text
+Anchored backup-v2 to: README.md. Recall, the brief and lint now say when these change.
+```
+
+See also [anchors](#anchors), [unanchor](#unanchor) and [confirm](#confirm).
+
+### `unanchor`
+
+Remove anchors from a memory. Give paths to remove just those, or no paths to
+remove all of them. This writes to the store and is for a person only; no
+memory or file is deleted.
+
+```sh
+stashpad unanchor backup-v2 README.md
+```
+
+```text
+Removed README.md from backup-v2.
+```
+
+See also [anchor](#anchor) and [anchors](#anchors).
+
+### `anchors`
+
+List anchored memories and whether their files changed, moved or are gone.
+This only reads the store and can be run by a person or an agent. `same` means
+the file still matches what was seen when the anchor was set. The output below
+is the state right after the [anchor](#anchor) example and before
+[unanchor](#unanchor); run it at that point to see the anchored memory.
+
+```sh
+stashpad anchors
+```
+
+```text
+backup-v2
+    same          README.md
+```
+
+With no anchors:
+
+```text
+No memory is anchored to files. Add one with: stashpad anchor <id> <path>
+```
+
+See also [anchor](#anchor) and [unanchor](#unanchor).
