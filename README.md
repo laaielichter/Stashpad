@@ -32,6 +32,16 @@ Expected: `client start: the server answered with 9 tools in ... ms` and `Nothin
 
 Claude Code users can install the plugin instead, which also adds the hooks below: `/plugin marketplace add laaielichter/stashpad`, then `/plugin install stashpad@stashpad` (or `stashpad@reverseport` from the [ReversePort marketplace](#sister-tools)).
 
+## Agent experience
+
+**Built for humans. Optimized for agents. Open to everyone.**
+
+Stashpad's documented design uses local Markdown storage, a human review queue for agent proposals, and both CLI and MCP interfaces. These are design properties, not independent runtime verification. See [client setup](docs/ANY-AGENT.md) and [memory verification](docs/VERIFY.md) for their scope and limitations.
+
+For onboarding, run `stashpad doctor --client` after installation as shown above. Record the installed version, client, operating system, and actual output when reporting a failure. A successful doctor check establishes that the tested server starts and responds; it does not establish compatibility with every client or validate privacy, recovery, or model performance.
+
+The shared [Agent Experience Standard (AXS) v0.1](https://github.com/laaielichter/laaielichter/blob/main/AXS.md) describes how to evaluate these properties. No AXS pass or certification is claimed here.
+
 ## Why Stashpad?
 
 - **Your agent stops forgetting after compaction.** Pinned rules and the latest handoff come back at the start of every session and right after `/compact`.
