@@ -75,6 +75,23 @@ test("a word written as one is found by its parts, and the parts by the whole", 
   assert.deepEqual(ids(dir, "graph links"), ["graph"], "\"para\" is not a word here, so paragraph is not a compound of graph");
 });
 
+test("compound joins keep -ing in a Dutch noun, including a translated one", () => {
+  const dir = fresh();
+  put(dir, "translator", "De vertalingtool draait lokaal.");
+  put(dir, "bill", "De betalingscontrole is gereed.");
+  put(dir, "pictures", "Open de afbeeldingviewer.");
+  put(dir, "unrelated", "Een testingtool voor de website.");
+  for (const [query, id] of [
+    ["vertaling tool", "translator"], ["translation tool", "translator"],
+    ["betaling controle", "bill"], ["afbeelding viewer", "pictures"],
+  ]) {
+    const hits = rankedSearch(dir, query, { explain: true, verify: false, fuzzy: false }).results;
+    assert.equal(hits[0]?.id, id, query);
+    assert.ok(hits[0].terms.some((t) => t.kind === "compound"), query);
+  }
+  assert.deepEqual(ids(dir, "test tool", { fuzzy: false }), []);
+});
+
 test("common software words are found across Dutch and English, an exact word first", () => {
   const dir = fresh();
   put(dir, "nl", "Al het verkeer gebruikt versleuteling.");

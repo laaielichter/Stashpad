@@ -8,7 +8,8 @@
 //              or "invoice export" through the translations, for "factuurexport")
 // When no subject word is found at all nothing is added here: the fuzzy fallback (fuzzy.mjs) answers
 // then, and says that it guessed.
-import { TRANSLATION_WEIGHT } from "./synonyms.mjs";
+import { TRANSLATIONS, TRANSLATION_WEIGHT } from "./synonyms.mjs";
+import { stem } from "./search.mjs";
 
 export const CLOSE_WEIGHT = 0.6;
 export const FORM_WEIGHT = 0.5;
@@ -123,13 +124,30 @@ function partsOf(term, words, inDocs) {
   return best;
 }
 
+// A Dutch noun can look like an English verb to stem(): vertaling becomes vertal.
+// A compound keeps that noun intact. Also try the spelling in the existing bilingual
+// dictionary on the left of a join. Never add -ing to an arbitrary search term.
+const joinSpellings = new Map();
+for (const word of TRANSLATIONS.flat()) {
+  if (!word.endsWith("ing")) continue;
+  const root = stem(word);
+  if (root !== word) {
+    if (!joinSpellings.has(root)) joinSpellings.set(root, new Set());
+    joinSpellings.get(root).add(word);
+  }
+}
+
 // Words written as one that the query has as two neighbours, each as asked or in the other language:
 // Map word -> weight.
 function joinedWords(subjects, inDocs, translations) {
   const found = new Map();
   const forms = (term) => [[term, 1], ...[...(translations?.get(term) ?? [])].map((other) => [other, TRANSLATION_WEIGHT])].filter(([form]) => form.length >= 3);
   for (let i = 0; i + 1 < subjects.length; i += 1) {
-    for (const [a, first] of forms(subjects[i])) for (const [b, second] of forms(subjects[i + 1])) {
+    const left = forms(subjects[i]);
+    for (const [term, weight] of [...left]) {
+      for (const word of joinSpellings.get(term) ?? []) left.push([word, weight]);
+    }
+    for (const [a, first] of left) for (const [b, second] of forms(subjects[i + 1])) {
       for (const link of ["", "s", "en", "e"]) {
         const word = a + link + b;
         if (inDocs(word) > 0) found.set(word, Math.max(found.get(word) ?? 0, JOINED_WEIGHT * Math.min(first, second)));
