@@ -108,6 +108,19 @@ One row got worse. When the subject is a word Stashpad has no translation for, m
 about the same subject now come first, and the one in the other language drops out of the top five. A group of your own
 fixes that for your words: `stashpad synonym add warehouse magazijn`.
 
+To see which questions changed, save a baseline before changing the search and compare on the same split.
+
+```sh
+node scripts/eval-search.mjs all --json --cases > before.json
+# Change the search, then run
+node scripts/eval-search.mjs all --compare before.json
+```
+
+Add `--json` to the second command for `changes.won` and `changes.lost` with both top-ten lists. A win puts the
+expected answer into the first five, or returns no matches for a question with no answer. A loss does the reverse.
+The comparison matches split, kind, question and answer ID. Duplicate cases or a different set stop the comparison.
+Keep the baseline file local.
+
 ### Context for a task: how much for how many characters
 
 `npm run eval:context` asks the same set as tasks to `stashpad context` and counts whether the one memory that is needed
