@@ -198,6 +198,7 @@ stashpad eval                          # 40 notes, 33 queries (English and Dutch
 stashpad import memory.jsonl --format mcp-memory  # queue one memory per graph entity
 stashpad import notes.jsonl            # queue memories from an export; they wait for review
 stashpad export --out memories.jsonl   # current memories as JSON Lines, for a script or another store (--all adds ended ones)
+stashpad export --format csv --out memories.csv   # one spreadsheet row per memory, pinned memories first
 stashpad export --format full --out backup.json   # a backup that restores exactly: all fields, ended memories, pins, anchors, links
 stashpad import backup.json --restore  # put that backup back as it was (shows what it would do; --yes does it)
 stashpad export --format obsidian --out vault/   # files for another tool: obsidian, claude-memory or cursor-mdc (export only)

@@ -191,6 +191,67 @@ test("CLI: export --format full, then import --restore previews first and needs 
   assert.match(h.err.join("\n"), /backup file not found/);
 });
 
+const csvHeader = "id,kind,created_at,valid_from,valid_to,supersedes,superseded_by,source_type,source_ref,trust,last_confirmed_at,pinned,text\r\n";
+
+test("CSV export puts pins first and keeps commas, quotes, Unicode and newlines in one cell", async () => {
+  const dir = fresh();
+  const day = "2025-03-01";
+  saveMemory(dir, { id: "alpha", kind: "fact", text: "A plain note.", sourceType: "user", sourceRef: "log" }, day);
+  saveMemory(dir, { id: "zulu", kind: "decision", text: 'Café, "東京"\nSecond line', sourceType: "user", sourceRef: 'Notes, "March"' }, day);
+  pinMemory(dir, "zulu");
+  const args = ["export", "--format", "csv", "--dir", dir];
+  const expected = csvHeader
+    + '"zulu","decision","2025-03-01","2025-03-01","","","","user","Notes, ""March""","user-stated","2025-03-01","true","Café, ""東京""\nSecond line"\r\n'
+    + '"alpha","fact","2025-03-01","2025-03-01","","","","user","log","user-stated","2025-03-01","false","A plain note."\r\n';
+  const printed = harness();
+  assert.equal(await run(args, printed.io), 0);
+  assert.equal(printed.out.join("\n") + "\n", expected);
+  assert.deepEqual(printed.err, []);
+
+  const file = join(temp(), "my memories.csv");
+  const saved = harness();
+  assert.equal(await run([...args, "--out", file], saved.io), 0);
+  assert.deepEqual(saved.out, [`Exported 2 memories to ${file}`]);
+  assert.equal(readFileSync(file, "utf8"), expected);
+  assert.equal(await run([...args, "--out", file], harness().io), 1, "never overwrite an existing file");
+});
+
+test("CSV export treats formula prefixes as text in memories and source references", async () => {
+  const dir = fresh();
+  const prefixes = ["=", "+", "-", "@", "＝", "＋", "－", "＠"];
+  for (const [i, prefix] of prefixes.entries()) {
+    saveMemory(dir, { id: `note-${i}`, kind: "fact", text: `${prefix}1+2`, sourceType: "user", sourceRef: `${prefix}3+4` });
+  }
+  const h = harness();
+  assert.equal(await run(["export", "--format", "csv", "--dir", dir], h.io), 0);
+  for (const prefix of prefixes) {
+    assert.ok(h.out[0].includes(`"'${prefix}1+2"`));
+    assert.ok(h.out[0].includes(`"'${prefix}3+4"`));
+  }
+});
+
+test("CSV export honors --all, reports skipped files and writes just a header for an empty store", async () => {
+  const dir = seeded();
+  writeFileSync(join(dir, "broken.md"), "no frontmatter");
+  const args = ["export", "--format", "csv", "--dir", dir];
+  const current = harness();
+  assert.equal(await run(args, current.io), 0);
+  assert.doesNotMatch(current.out[0], /^"db-v1",/m);
+  assert.match(current.err.join("\n"), /skipped broken\.md:/);
+  const all = harness();
+  assert.equal(await run([...args, "--all"], all.io), 0);
+  assert.match(all.out[0], /^"db-v1",/m);
+
+  const file = join(temp(), "empty.csv");
+  const emptyArgs = ["export", "--format", "csv", "--dir", fresh()];
+  const empty = harness();
+  assert.equal(await run(emptyArgs, empty.io), 0);
+  assert.deepEqual(empty.out, []);
+  assert.deepEqual(empty.err, ["No memories to export."]);
+  assert.equal(await run([...emptyArgs, "--out", file], harness().io), 0);
+  assert.equal(readFileSync(file, "utf8"), csvHeader);
+});
+
 test("the plain JSON Lines import still goes through review (restore is a separate, explicit path)", async () => {
   const dir = seeded();
   const file = join(temp(), "plain.jsonl");

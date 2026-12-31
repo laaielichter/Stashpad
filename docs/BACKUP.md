@@ -1,12 +1,13 @@
 # Backup, restore and exports for other tools
 
-Stashpad has four kinds of export. Pick by what you want back.
+Pick an export by what you want back.
 
 | You want | Command | Comes back with |
 |---|---|---|
 | A backup you can restore exactly | `stashpad export --format full --out backup.json` | `stashpad import backup.json --restore` |
 | To go on in another AI, with or without Stashpad | `stashpad passport make --out passport.md` | `stashpad passport open passport.md` ([PASSPORT.md](PASSPORT.md)) |
 | Memories as data for a script or another store | `stashpad export --out memories.jsonl` (or `--format markdown`) | `stashpad import memories.jsonl`: every line waits for review |
+| A spreadsheet of memories | `stashpad export --format csv --out memories.csv` | Export only |
 | Files another tool reads | `stashpad export --format obsidian\|claude-memory\|cursor-mdc --out <folder>` | nothing: export only |
 
 ## A full backup
@@ -57,6 +58,23 @@ has its own `synonyms.json` keeps it.
 
 With `--json` both steps print one object: `{status:"dry-run"|"restored", backup, memories:{add, same, conflicts},
 problems, pins, anchors, links, synonyms, ok, snapshot?}`. The exit code is 1 when the restore cannot run.
+
+## CSV for spreadsheets
+
+`stashpad export --format csv --out memories.csv` writes a new UTF-8 file with one row per current memory,
+pinned memories first. Add `--all` to include ended memories or omit `--out` to print to stdout. With no
+matching memories, the file contains just the header. Without `--out`, the CLI reports this on stderr.
+
+The columns are the [memory fields](FORMAT.md) followed by `pinned` (`true` or `false`) and `text`.
+Missing values are empty. Records end in CRLF. Each value is double-quoted and inner quotes are doubled,
+so commas and line breaks stay in their cell, following [RFC 4180, section 2](https://www.rfc-editor.org/rfc/rfc4180.html#section-2).
+
+Stashpad adds an apostrophe before a leading `=`, `+`, `-` or `@` so spreadsheets treat the value as text.
+This also covers full-width forms, signs after whitespace, and leading tabs or line breaks. Some readers
+show the apostrophe. Use `--format full` if you need to restore the original data.
+
+In [LibreOffice Calc's Text Import dialog](https://help.libreoffice.org/latest/en-US/text/shared/00/00000208.html),
+select comma as the separator and **Format quoted field as text** to preserve IDs such as `001`.
 
 ## Files for other tools
 

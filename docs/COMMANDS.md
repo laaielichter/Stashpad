@@ -930,6 +930,13 @@ stashpad export --format jsonl --out <store>/memories.jsonl
 Exported 2 memories to <store>/memories.jsonl
 ```
 
+`--format csv` writes a [spreadsheet](BACKUP.md#csv-for-spreadsheets) with one
+row per memory, pinned memories first. Use `--all` to include ended memories.
+
+```sh
+stashpad export --format csv --out <store>/memories.csv
+```
+
 `--format full` is the lossless form: every memory with all its fields, plus
 pins, anchors, links and synonyms, in one JSON file that
 [`import --restore`](#import) can put back.

@@ -1,4 +1,6 @@
-// Export for lock-in avoidance: memories as JSON Lines, one object per line, readable without Stashpad.
+// Single-file exports readable without Stashpad.
+import { REQUIRED_KEYS } from "./memory-format.mjs";
+import { readPins } from "./pins.mjs";
 import { isCurrent, readEntries, todayIso } from "./store.mjs";
 
 // Current memories by default. With includeEnded, ended ones too (they carry valid_to).
@@ -23,6 +25,30 @@ export function exportMemories(dir, { includeEnded = false, today = todayIso() }
       }),
     );
   return { text: lines.map((line) => `${line}\n`).join(""), count: lines.length, skipped };
+}
+
+function csvCell(value) {
+  const text = String(value ?? "");
+  // CSV quotes keep delimiters inside the cell, but spreadsheets can still evaluate its contents.
+  const prefix = /^\s*[=+@\-\t\r\n＝＋－＠]/u.test(text) ? "'" : "";
+  return `"${prefix}${text.replaceAll('"', '""')}"`;
+}
+
+export function exportCsv(dir, { includeEnded = false, today = todayIso() } = {}) {
+  const { entries, skipped } = readEntries(dir);
+  const pins = new Set(readPins(dir));
+  const header = [...REQUIRED_KEYS, "pinned", "text"].join(",");
+  const pinned = [];
+  const others = [];
+  for (const { id, meta, body } of entries) {
+    if (!includeEnded && !isCurrent(meta, today)) continue;
+    const isPinned = pins.has(id);
+    const fields = [...REQUIRED_KEYS.map((key) => meta[key]), isPinned, body];
+    const rows = isPinned ? pinned : others;
+    rows.push(fields.map(csvCell).join(","));
+  }
+  const text = [header, ...pinned, ...others].join("\r\n") + "\r\n";
+  return { text, count: pinned.length + others.length, skipped };
 }
 
 export function exportMarkdown(dir, { includeEnded = false, today = todayIso() } = {}) {

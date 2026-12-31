@@ -10,7 +10,7 @@ import { runEval } from "./eval.mjs";
 import { guessImportFormat } from "./import-graph.mjs";
 import { importMemories } from "./importer.mjs";
 import { lstatSync, readFileSync, writeFileSync, existsSync } from "node:fs";
-import { exportMemories, exportMarkdown } from "./export.mjs";
+import { exportMemories, exportMarkdown, exportCsv } from "./export.mjs";
 import { archiveSource } from "./sources.mjs";
 import { buildBrief, DEFAULT_BRIEF_CHARS, HANDOVER_PREFIX, isHandoverId, syncAgentsFile } from "./brief.mjs";
 import { CLIENTS, setupText, statusLineText } from "./setup.mjs";
@@ -111,7 +111,7 @@ export const USAGE = `Usage:
   stashpad passport make [--out <file>] [--kind decision,fact] [--exclude <id,id>] [--history] [--no-handoff] [--max-chars N] [--yes] [--json]
                                        your approved knowledge in one readable file, for any other AI (without --out it only shows what goes in)
   stashpad passport open <file> [--mine] [--yes] [--json]   bring a passport, or the notes an assistant handed back, into this store; they wait for your review
-  stashpad export [--format jsonl|markdown] [--all] [--out <file>]   export memories (current only; --all adds ended ones)
+  stashpad export [--format jsonl|markdown|csv] [--all] [--out <file>]   export memories (current only; --all adds ended ones)
   stashpad eval [--json]       run the fixed checks and baselines in a temporary store
   stashpad mcp                 serve the eleven agent tools over stdio (for MCP clients)
   stashpad ui [--port N] [--open]   review and look through the memories in a page on this computer (Ctrl+C stops it)
@@ -467,7 +467,7 @@ export const COMMAND_HELP = {
   accept: ["  stashpad accept <id>"],
   reject: ["  stashpad reject <id> [--reason \"<why>\"]"],
   export: [
-    "  stashpad export [--format jsonl|markdown] [--all] [--out <file>]   export memories (current only; --all adds ended ones)",
+    "  stashpad export [--format jsonl|markdown|csv] [--all] [--out <file>]   export memories (current only; --all adds ended ones)",
     "  stashpad export --format full [--out <file>]   lossless backup: every memory with all its fields, plus pins, anchors and links",
     "  stashpad export --format obsidian|claude-memory|cursor-mdc --out <folder>   files for another tool (export only)",
   ],
@@ -897,14 +897,15 @@ async function cmdUi(io, dir, values) {
   return 0;
 }
 
-const EXPORT_FORMATS = ["jsonl", "markdown", ...MORE_EXPORT_FORMATS];
+const FILE_EXPORTERS = { jsonl: exportMemories, markdown: exportMarkdown, csv: exportCsv };
+const EXPORT_FORMATS = [...Object.keys(FILE_EXPORTERS), ...MORE_EXPORT_FORMATS];
 
 function cmdExport(io, dir, values) {
   const format = values.format ?? "jsonl";
   if (!EXPORT_FORMATS.includes(format)) return usageError(io, `export --format must be one of: ${EXPORT_FORMATS.join(", ")}; not "${format}".`);
   if (isMoreExportFormat(format)) return cmdExportMore(io, dir, values, usageError);
   if (encryptionOf(dir) !== null) io.stderr("note: this store is encrypted; the export is plain text. Keep it somewhere safe.");
-  const exporter = format === "markdown" ? exportMarkdown : exportMemories;
+  const exporter = FILE_EXPORTERS[format];
   const { text, count, skipped } = exporter(dir, { includeEnded: values.all === true });
   for (const item of skipped) io.stderr(`skipped ${item.file}: ${item.reason}`);
   if (values.out !== undefined) {
