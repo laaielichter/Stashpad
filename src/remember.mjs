@@ -1,6 +1,6 @@
 // Explicit "remember" capture: when the user says "remember that …", "from now on …", "always …" or
-// "never …" (English), or "onthoud dat …", "vanaf nu …", "altijd …" or "nooit …" (Dutch), the session
-// hooks (pre-compact, session-end) propose that sentence as a memory. It only ever lands in the review
+// "never …" (English), or "onthoud dat …", "vanaf nu …", "altijd …" or "nooit …" (Dutch), or "lembre-se de que …"
+// (Portuguese), the session hooks (pre-compact, session-end) propose that sentence as a memory. It only ever lands in the review
 // queue: a person accepts or rejects it, like any other write that did not come from the command line.
 // Fixed rules, no model. A sentence with a secret is refused by the normal save path; a sentence that
 // was proposed before (waiting, accepted or rejected) is not proposed again; at most MAX_PER_SESSION
@@ -19,7 +19,7 @@ const MAX_CHARS = 300;
 const MAX_SENTENCES = 400;
 
 // Words a person puts in front before getting to the point.
-const LEAD_INS = ["please", "ok", "okay", "and", "also", "so", "oh", "hey", "claude", "graag", "en", "ook", "dus", "alsjeblieft"];
+const LEAD_INS = ["please", "ok", "okay", "and", "also", "so", "oh", "hey", "claude", "graag", "en", "ook", "dus", "alsjeblieft", "por favor", "também"];
 
 // [words the sentence starts with, keep the trigger in the memory text?]. Dutch "onthoud dat" keeps it:
 // the clause after it has verb-last word order and does not read as a sentence on its own.
@@ -38,9 +38,15 @@ const TRIGGERS = [
   ["vanaf nu", true],
   ["altijd", true],
   ["nooit", true],
+  ["lembre-se de que", false],
+  ["lembre que", false],
+  ["lembre-se de", true],
+  ["a partir de agora", true],
+  ["sempre", true],
+  ["nunca", true],
 ];
 // "never mind" and "nooit meer gezien"-style small talk are not rules.
-const NOT_A_RULE = ["never mind", "nevermind", "always nice", "always a pleasure", "nooit gedacht", "altijd leuk", "altijd goed"];
+const NOT_A_RULE = ["never mind", "nevermind", "always nice", "always a pleasure", "nooit gedacht", "altijd leuk", "altijd goed", "sempre bom ", "sempre foi ", "sempre gostei ", "nunca pensei ", "nunca ouvi ", "nunca fui "];
 
 function sentencesOf(text) {
   const out = [];

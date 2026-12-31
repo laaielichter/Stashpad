@@ -7,6 +7,16 @@ import { runHook } from "../src/hooks.mjs";
 import { MAX_PER_SESSION, captureRemembers, findRemembers, linesBefore, rememberText } from "../src/remember.mjs";
 import { acceptPending, listMemories, listPending, readPending, rejectPending, searchMemories } from "../src/store.mjs";
 
+test("Portuguese instructions and conversation", () => {
+  assert.equal(rememberText("Por favor, lembre-se de que usamos pnpm aqui."), "Usamos pnpm aqui.");
+  for (const rule of ["A partir de agora, use inglês.", "Sempre rode os testes.", "Nunca envie senhas."]) {
+    assert.equal(rememberText(rule), rule);
+  }
+  for (const text of ["Sempre bom falar com você.", "Nunca pensei nisso.", "Nunca ouvi essa música.", "Sempre use inglês aqui?"]) {
+    assert.equal(rememberText(text), null);
+  }
+});
+
 const fresh = () => join(mkdtempSync(join(tmpdir(), "stashpad-remember-test-")), "store");
 
 function transcript(lines) {
