@@ -407,6 +407,17 @@ export function settleRequested(dir, id, accepted, root = projectRoot(dir)) {
   }
 }
 
+// The other way round, when an accept is taken back: the files of the memory are paths it asks for again.
+// Called under the store lock.
+export function releaseAnchors(dir, id) {
+  const data = readAnchorsFile(dir);
+  if (!data.anchors[id]) return;
+  data.requested[id] = Object.keys(data.anchors[id]);
+  delete data.anchors[id];
+  delete data.sizes[id];
+  writeAnchorsFile(dir, data);
+}
+
 // The hash cache in <store>/.sessions: { "<real path>": [size, mtimeMs, hash, lfSize] }.
 function loadHashCache(dir) {
   try {

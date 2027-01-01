@@ -356,7 +356,7 @@
     );
   }
 
-  const EVENT = { saved: "saved", accepted: "accepted", queued: "proposed", rejected: "rejected", confirmed: "confirmed", ended: "ended" };
+  const EVENT = { saved: "saved", accepted: "accepted", queued: "proposed", rejected: "rejected", confirmed: "confirmed", ended: "ended", undone: "taken back" };
   function auditList(entries) {
     return el("ul", { class: "list" }, entries.map((entry) =>
       el("li", { class: "item" }, [

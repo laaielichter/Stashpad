@@ -365,6 +365,33 @@ Rejected watering-day. Kept for the record in <store>/rejected/watering-day.md
 
 See also [audit](#audit) to inspect recorded decisions.
 
+### `undo`
+
+Take back the last change when you accepted the wrong proposal, ended a memory
+by mistake, or merged, pinned or unpinned one. A person only. Without `--yes`
+it shows what it would do and changes nothing:
+
+```sh
+stashpad undo
+```
+
+```text
+Last change: accepted soil-check (2026-12-05T11:28:07.913Z).
+Undo would take it back:
+  soil-check waits for review again
+Nothing changed. Run again with --yes to do it.
+```
+
+An accepted proposal goes back to the queue, and a memory it replaced is
+current again. An accepted ending request does the same: the memory is current
+and the request waits, so you can still [reject](#reject) it. Proposals and
+handoffs that came in since then do not get in the way.
+
+Undo goes back one step. It refuses when the memory was edited by hand, pinned or
+linked since, and for other changes, such as a direct `save` or a `restore`.
+For those, see [snapshots](#snapshots). The [audit log](#audit) keeps both the
+change and the undo.
+
 ### `forget`
 
 Queue a request to end a memory and give the reason. A person or an agent can

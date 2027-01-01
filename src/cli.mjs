@@ -38,6 +38,7 @@ import {
   restoreSnapshot,
 } from "./safety.mjs";
 import { describePreview, previewRestore } from "./restore-preview.mjs";
+import { describeUndo, previewUndo, undoLast } from "./undo.mjs";
 import { openInBrowser, startUi } from "./ui.mjs";
 import {
   StoreError,
@@ -105,6 +106,7 @@ export const USAGE = `Usage:
   stashpad review [--json | --interactive (-i)]
   stashpad accept <id>
   stashpad reject <id> [--reason "<why>"]
+  stashpad undo [--yes] [--json]          take back the last accept, merge, pin or unpin (a person only; without --yes it only shows what would happen)
   stashpad audit [<id>] [--limit N] [--json]
   stashpad import <file> [--format jsonl|text|mcp-memory] [--source-ref "<source>"]   queue memories from an export
   mcp-memory: https://github.com/modelcontextprotocol/servers/tree/main/src/memory
@@ -178,7 +180,7 @@ Options:
   --json              print machine-readable output
   --label <name>      name part of a snapshot
   --dry-run           show what would change, change nothing
-  --yes               confirm a restore
+  --yes               confirm a restore or an undo
   --version, -v       show the version
   --help              show this help
   --changed           with verify: only the memories about files git says changed (with --since <revision>: since then)
@@ -362,7 +364,7 @@ export const COMMANDS = [
   "hooks", "status-line", "confirm", "anchor", "unanchor", "anchors", "forget",
   "eval", "import", "connect", "setup", "passport", "where", "doctor", "brief", "handover", "handoff",
   "feedback", "lint", "sync-agents", "encrypt", "decrypt", "snapshot",
-  "snapshots", "restore", "migrate", "contract", "mcp", "review", "accept",
+  "snapshots", "restore", "undo", "migrate", "contract", "mcp", "review", "accept",
   "reject", "export", "ui", "audit", "history", "list",
   "link", "unlink", "links", "sync-check", "stats",
   "meaning", "sessions", "timeline", "verify",
@@ -466,6 +468,7 @@ export const COMMAND_HELP = {
   review: ["  stashpad review [--json | --interactive (-i)]"],
   accept: ["  stashpad accept <id>"],
   reject: ["  stashpad reject <id> [--reason \"<why>\"]"],
+  undo: ["  stashpad undo [--yes] [--json]          take back the last accept, merge, pin or unpin (a person only; without --yes it only shows what would happen)"],
   export: [
     "  stashpad export [--format jsonl|markdown] [--all] [--out <file>]   export memories (current only; --all adds ended ones)",
     "  stashpad export --format full [--out <file>]   lossless backup: every memory with all its fields, plus pins, anchors and links",
@@ -1295,6 +1298,22 @@ function cmdRestore(io, dir, name, values) {
   return 0;
 }
 
+// The same two steps as a restore: first what would happen, then --yes.
+function cmdUndo(io, dir, values) {
+  const sure = values.yes === true;
+  const done = sure ? undoLast(dir) : previewUndo(dir);
+  if (values.json) {
+    io.stdout(JSON.stringify(defuseValues({ status: sure ? "undone" : "dry-run", ...done })));
+    return 0;
+  }
+  const [last, ...changes] = describeUndo(done).map((line) => defuse(line));
+  io.stdout(last);
+  io.stdout(sure ? "Taken back:" : "Undo would take it back:");
+  for (const line of changes) io.stdout(line);
+  if (!sure) io.stdout("Nothing changed. Run again with --yes to do it.");
+  return 0;
+}
+
 function cmdMigrate(io, dir, values) {
   const result = migrateStore(dir, { dryRun: values["dry-run"] === true });
   if (values.json) {
@@ -1805,6 +1824,9 @@ export async function run(argv, givenIo = defaultIo()) {
       case "restore":
         if (!id) return usageError(io, "restore needs a snapshot name. See them with: stashpad snapshots");
         return cmdRestore(io, dir, id, values);
+      case "undo":
+        if (id) return usageError(io, "undo takes no id: it takes back the last change. See it first with: stashpad undo");
+        return cmdUndo(io, dir, values);
       case "migrate":
         return cmdMigrate(io, dir, values);
       case "contract":

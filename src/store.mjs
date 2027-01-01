@@ -99,7 +99,7 @@ export function renderMemory(meta, body) {
   return lines.join("\n");
 }
 
-function appendAudit(dir, entry) {
+export function appendAudit(dir, entry) {
   mkdirSync(dir, { recursive: true });
   appendLine(join(dir, AUDIT), sealLine(dir, JSON.stringify({ at: new Date().toISOString(), ...auditAuthor(dir), ...entry })));
 }
@@ -471,7 +471,8 @@ function mergeMemoriesUnlocked(dir, keep, drop, today = todayIso()) {
   autoSnapshot(dir);
   for (const { id, meta, body } of ended) {
     writeAtomic(filePath(dir, id), sealAt(dir, filePath(dir, id), renderMemory({ ...meta, valid_to: today }, body)));
-    appendAudit(dir, { action: "merged", id, target: keep, reason: `same as ${keep}` });
+    // How many this merge ended, and the end date each had: what "stashpad undo" needs to take it back.
+    appendAudit(dir, { action: "merged", id, target: keep, reason: `same as ${keep}`, of: ended.length, expires: meta.valid_to });
   }
   return { keep, ended: ended.map((e) => e.id) };
 }
