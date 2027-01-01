@@ -41,6 +41,7 @@ Add `--json` for machine-readable output. Commands that change the store print e
 | `confirm` | `{status:"confirmed", id, changed, reanchored?}` |
 | `pin` / `unpin` | `{status:"pinned" \| "unpinned", id, changed, count}` |
 | `merge` | `{status:"merged", keep, ended}` |
+| `undo` | `{status:"undone", action, ids, target?, at, changes:[{id, change, valid_to?}]}` (a person only); without `--yes` the status is `"dry-run"` and nothing changes |
 | `forget` | `{status:"queued", id, target}` (an ending request waits for a person to accept it) |
 | `snapshot` | `{status:"created", name, files}` |
 | `restore` | `{status:"restored", name, files, undo}`; without `--yes` it is `{status:"dry-run", name}` and nothing changes |

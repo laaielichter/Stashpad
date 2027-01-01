@@ -63,6 +63,7 @@ graph LR
 | `security.mjs` | Secret patterns, invisible characters, instruction-like text (English and Dutch), limits. |
 | `gate.mjs` | Refuses short and near-copy agent notes; names related notes a save may replace. |
 | `safety.mjs` | Store format marker, snapshots, restore, migrate, downgrade protection. |
+| `undo.mjs` | Takes back the last accept, merge, pin or unpin. Works it out from the audit log and the files; keeps no copies of its own. |
 | `restore-preview.mjs` | Read-only comparison of a snapshot with the store, for `restore` without `--yes`. |
 | `vault.mjs`, `encrypt.mjs` | Optional encryption at rest: seal and open store files; convert a whole store. |
 | `lock.mjs` | One writer at a time per store, across processes. A lock is broken only when its process is gone; its age decides only for a lock written on another computer. |

@@ -7,7 +7,7 @@ import { StoreError } from "./errors.mjs";
 import { writeAtomic } from "./fsx.mjs";
 import { withStoreLock } from "./lock.mjs";
 import { prepareForWrite } from "./safety.mjs";
-import { isCurrent, readMemory, filePath, todayIso } from "./store.mjs";
+import { appendAudit, isCurrent, readMemory, filePath, todayIso } from "./store.mjs";
 import { hasValidIdShape, parseMemory } from "./memory-format.mjs";
 import { keyFor, openText, sealFor } from "./vault.mjs";
 
@@ -26,7 +26,7 @@ export function readPins(dir) {
   }
 }
 
-function writePins(dir, ids) {
+export function writePins(dir, ids) {
   writeAtomic(join(dir, PINS_FILE), sealFor(dir, `${JSON.stringify({ pinned: ids }, null, 2)}\n`));
 }
 
@@ -42,6 +42,7 @@ export function pinMemory(dir, id) {
       throw new StoreError(`already ${MAX_PINS} pinned memories. Unpin one first: pinned text is sent every session, so keep it short.`);
     }
     writePins(dir, [...pins, id]);
+    appendAudit(dir, { action: "pinned", id });
     return { id, changed: true, count: pins.length + 1 };
   });
 }
@@ -61,6 +62,7 @@ export function unpinMemory(dir, id) {
       return { id, changed: false, count: pins.length };
     }
     writePins(dir, pins.filter((p) => p !== id));
+    appendAudit(dir, { action: "unpinned", id, position: pins.indexOf(id) });
     return { id, changed: true, count: pins.length - 1 };
   });
 }
